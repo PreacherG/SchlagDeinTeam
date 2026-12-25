@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schlag dein Team – Live-Wertung</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4fa,#0a121c);--card:light-dark(#ffffff,#121e2c);--ink:light-dark(#0c1a2a,#e8f0f8);--mute:light-dark(#5b6b7d,#93a4b8);--line:light-dark(#d3deea,#223246);--band:light-dark(#0f2a47,#08182a);--ice:light-dark(#bfe0ff,#8fc6f5);--soft:light-dark(#e3edf7,#17263a);
+--t0:light-dark(#b3202a,#ff6b6b);--t1:light-dark(#1e7a48,#4cc88a);--t2:light-dark(#2456a6,#74a7ff);--t3:light-dark(#c99700,#ffd23f);
+--k0:#d4a017;--k1:#a8b0b8;--k2:#b07842;--k3:#1a1a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:18px 0 0}
+header .wrap{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(26px,4vw,40px);font-weight:900;display:flex;align-items:center;gap:12px}
+header h1 small{font:500 15px "Segoe UI",system-ui,sans-serif;color:var(--ice);display:block;margin-top:4px}
+.hbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hbar select,.hbar button{min-height:44px;border-radius:10px;border:1px solid #ffffff38;background:#ffffff14;color:#fff;padding:0 14px;font-size:16px}
+.hbar select option{color:#0c1a2a}
+.hbar button.pri{background:#fff;color:#0f2a47;font-weight:700;border-color:#fff}
+.stripe{display:grid;grid-template-columns:repeat(4,1fr);height:7px;margin-top:18px}
+.stripe i:nth-child(1){background:linear-gradient(#b3202a 70%,#d4a017 0)}
+.stripe i:nth-child(2){background:linear-gradient(#1e7a48 70%,#a8b0b8 0)}
+.stripe i:nth-child(3){background:linear-gradient(#2456a6 70%,#b07842 0)}
+.stripe i:nth-child(4){background:linear-gradient(#e8b923 70%,#1a1a1a 0)}
+#status{font-size:13px;color:var(--ice)}
+#newbox{display:none;gap:8px;flex-wrap:wrap}
+#newbox.on{display:flex}
+#newbox input{min-height:44px;border-radius:10px;border:0;padding:0 12px;color:#0c1a2a;font-size:16px}
+</style>
+<header>
+  <div class="wrap">
+    <h1><svg width="38" height="38" viewBox="-20 -20 40 40" aria-hidden="true" stroke="#bfe0ff" stroke-width="2.2" stroke-linecap="round" fill="none"><g id="arm"><path d="M0 0V-17M0-9l-5-5M0-9l5-5M0-14l-3-3M0-14l3-3"/></g><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/></svg>
+      <span>Schlag dein Team<small id="subtitle">Winter-Edition · Live-Wertung</small></span></h1>
+    <div class="hbar">
+      <select id="tsel" aria-label="Turnier auswählen"></select>
+      <button id="newbtn" type="button">+ Neues Turnier</button>
+      <span id="newbox"><input id="newname" placeholder="z. B. Klasse 8b" aria-label="Name des neuen Turniers"><button id="newok" type="button" class="pri">Anlegen</button></span>
+      <button id="beamer" type="button" class="pri">Beamer-Ansicht</button>
+    </div>
+  </div>
+  <div class="wrap"><span id="status">Lädt …</span></div>
+  <div class="stripe"><i></i><i></i><i></i><i></i></div>
+</header>
+
+<style>
+#top{padding-block:26px 10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-bottom:16px}
+.meta h2{font-size:clamp(24px,3.4vw,34px);font-weight:800}
+.meta span{color:var(--mute)}
+#board{display:grid;gap:12px;position:relative}
+.team{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;background:var(--card);border-radius:16px;padding:14px 20px 14px 14px;border:1px solid var(--line);transition:transform .5s ease}
+.rank{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font:900 32px "Segoe UI",system-ui,sans-serif;color:#fff;background:var(--c);box-shadow:inset 0 -6px 0 var(--k)}
+.team[data-t="3"] .rank{color:#1a1a1a}
+.tn{font:800 clamp(20px,2.6vw,28px) "Segoe UI",system-ui,sans-serif}
+.st{font-size:14px;color:var(--mute)}
+.st b{color:var(--ink);font-weight:600}
+.pts{text-align:right;font:900 clamp(34px,5vw,52px)/1 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pts small{display:block;font:500 13px "Segoe UI",system-ui,sans-serif;color:var(--mute);margin-top:4px}
+.track{grid-column:2/4;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;background:var(--c);border-radius:6px;transition:width .6s ease}
+.team.first{border:2px solid var(--c);box-shadow:0 8px 30px -14px var(--c)}
+.crown{font-size:13px;font-weight:700;color:var(--c);margin-left:8px;vertical-align:middle;font-family:"Segoe UI",system-ui,sans-serif}
+@media(max-width:560px){.rank{width:48px;height:48px;font-size:24px}.team{padding:12px;gap:4px 12px}}
+</style>
+<main>
+<section id="top" class="wrap" aria-label="Aktueller Stand">
+  <div class="meta"><h2 id="headline">Aktueller Stand</h2><span id="progress"></span></div>
+  <div id="board"></div>
+</section>
+
+<style>
+#chartsec{padding-block:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 10px}
+.panel h3{font-size:22px;font-weight:800;margin-bottom:4px}
+.panel p.sub{margin:0 0 8px;color:var(--mute);font-size:14px}
+#chart{width:100%;height:clamp(280px,42vw,440px);display:block}
+#chart text{font-family:"Segoe UI",system-ui,sans-serif}
+</style>
+<section id="chartsec" class="wrap" aria-label="Punkteverlauf">
+  <div class="panel">
+    <h3>Punkteverlauf</h3>
+    <p class="sub">Gesammelte Punkte nach jedem Spiel. Je steiler die Linie, desto besser lief das Spiel. Ab Spiel 7 kann noch richtig viel passieren.</p>
+    <svg id="chart" role="img" aria-label="Liniendiagramm der Punkte aller vier Teams über die Spiele"></svg>
+  </div>
+</section>
+
+<style>
+#entry{padding-block:10px 30px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-bottom:14px}
+.sechead h3{font-size:26px;font-weight:800}
+.sechead p{margin:0;color:var(--mute);font-size:14px;max-width:620px}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px}
+.game.done{border-color:color-mix(in srgb,var(--ice) 70%,var(--line))}
+.game.next{border:2px dashed var(--mute)}
+.gh{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.gnum{font:900 24px "Segoe UI",system-ui,sans-serif;min-width:34px}
+.gname{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.gval{font-size:13px;color:var(--mute);white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,40px) 44px;gap:5px;align-items:center;margin:5px 0}
+.row .nm{font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row .nm::before{content:"";flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
+.pb{height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.pb[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.row[data-t="3"] .pb[aria-pressed=true]{color:#1a1a1a}
+.row .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.gmsg{font-size:13px;min-height:20px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.gmsg.bad{color:light-dark(#b3202a,#ff8a8a)}
+.clr{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:13px;padding:0}
+</style>
+<section id="entry" class="wrap" aria-label="Ergebnisse eintragen">
+  <div class="sechead"><h3>Ergebnisse eintragen</h3><p>Für jedes Team den Platz anklicken (nochmal klicken entfernt ihn). Bei Gleichstand bekommen beide Teams den besseren Platz, der nächste Platz fällt weg, z. B. 1 – 2 – 2 – 4.</p></div>
+  <div id="games"></div>
+</section>
+
+<style>
+#settings{padding-block:0 50px}
+details.panel{padding:16px 18px}
+details summary{font:800 20px "Segoe UI",system-ui,sans-serif;cursor:pointer;min-height:32px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label input,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px;color:var(--ink)}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-weight:600}
+.btn.warn{border-color:light-dark(#b3202a,#ff6b6b);color:light-dark(#b3202a,#ff8a8a);background:none}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<section id="settings" class="wrap">
+  <details class="panel">
+    <summary>Einstellungen, Sicherung &amp; Löschen</summary>
+    <div class="grid2">
+      <label>Name des Turniers<input id="tname"></label>
+      <label>Team 1 (Rot &amp; Gold)<input id="tm0"></label>
+      <label>Team 2 (Grün &amp; Silber)<input id="tm1"></label>
+      <label>Team 3 (Blau &amp; Bronze)<input id="tm2"></label>
+      <label>Team 4 (Gelb &amp; Schwarz)<input id="tm3"></label>
+    </div>
+    <p class="note">Punkte = Platzfaktor (1. Platz 4 · 2. Platz 3 · 3. Platz 2 · 4. Platz 1) × Spielnummer. Bei Punktgleichheit zählt die Anzahl der Spielsiege.</p>
+    <h3 style="font-size:18px;margin-top:18px">Sicherung</h3>
+    <p class="note">Kopiere den Text, um das Turnier zu sichern, oder füge eine Sicherung ein und lade sie in das aktuell gewählte Turnier.</p>
+    <textarea id="io" aria-label="Sicherung als Text"></textarea>
+    <div class="btns">
+      <button class="btn" id="copy" type="button">Sicherung kopieren</button>
+      <button class="btn" id="load" type="button">Eingefügte Sicherung laden</button>
+      <span class="note" id="iomsg"></span>
+    </div>
+    <h3 style="font-size:18px;margin-top:18px">Zurücksetzen</h3>
+    <div class="btns">
+      <button class="btn warn" id="reset" type="button">Alle Ergebnisse dieses Turniers löschen</button>
+      <button class="btn warn" id="del" type="button">Turnier komplett löschen</button>
+    </div>
+  </details>
+</section>
+</main>
+
+<style>
+body.beamer #entry,body.beamer #settings,body.beamer .hbar,body.beamer #status{display:none}
+body.beamer header{padding-top:10px}body.beamer .stripe{margin-top:10px}
+body.beamer main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;padding:0 24px;align-items:start}
+body.beamer main .wrap{max-width:none;padding:0}
+body.beamer #top{padding-block:16px 0}body.beamer #chartsec{padding-block:70px 0}
+body.beamer .team{padding:14px 22px 14px 14px}
+body.beamer .rank{width:76px;height:76px;font-size:40px}
+body.beamer .tn{font-size:34px}
+body.beamer .st{font-size:18px}
+body.beamer .pts{font-size:62px}
+body.beamer #chart{height:calc(100vh - 230px)}
+@media(max-width:900px){body.beamer main{display:block}body.beamer #chartsec{padding-top:20px}body.beamer #chart{height:50vh}}
+#exitb{display:none;position:fixed;right:16px;top:14px;color:#fff;background:#ffffff1f!important;border-color:#ffffff40!important;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;opacity:.6}
+body.beamer #exitb{display:block}
+</style>
+<button id="exitb" type="button">Beamer-Ansicht beenden</button>
+
+<script>
+{
+const F=[4,3,2,1];
+const T0=["Frostlöwen","Eisschlangen","Schneeadler","Polardachse"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const blank=name=>({v:1,name,teams:[...T0],games:Array.from({length:10},()=>({name:"",pl:[0,0,0,0]})),ts:Date.now()});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let S=blank("Meine Klasse"),curId=null,list={},db=null,mode="local",pending=0,timer=null,chain=Promise.resolve();
+
+function norm(o){const b=blank(o?.name||"Turnier");if(!o)return b;b.name=String(o.name||b.name);
+  if(Array.isArray(o.teams))o.teams.forEach((t,i)=>{if(i<4&&t)b.teams[i]=String(t)});
+  if(Array.isArray(o.games))o.games.forEach((g,i)=>{if(i<10&&g){b.games[i].name=String(g.name||"");if(Array.isArray(g.pl))b.games[i].pl=g.pl.slice(0,4).map(p=>[1,2,3,4].includes(+p)?+p:0).concat([0,0,0,0]).slice(0,4)}});
+  b.ts=+o.ts||Date.now();return b}
+
+function check(pl){if(pl.every(p=>!p))return"empty";if(pl.some(p=>!p))return"partial";
+  for(const p of pl){if(p!==1+pl.filter(q=>q<p).length)return"bad"}return"ok"}
+
+function calc(){
+  const tot=[0,0,0,0],wins=[0,0,0,0],ser=[[0],[0],[0],[0]];let last=-1,R=0,played=0;
+  S.games.forEach((g,i)=>{const ok=check(g.pl)==="ok";if(ok){last=i;played++;g.pl.forEach((p,t)=>{tot[t]+=F[p-1]*(i+1);if(p===1)wins[t]++})}else R+=i+1;
+    for(let t=0;t<4;t++)ser[t].push(tot[t])});
+  ser.forEach(s=>s.length=last+2);
+  const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]||wins[b]-wins[a]||a-b);
+  const rank=[];order.forEach((t,k)=>{const p=order[k-1];rank[t]=k&&tot[p]===tot[t]&&wins[p]===wins[t]?rank[p]:k+1});
+  return{tot,wins,ser,last,R,played,order,rank}}
+
+/* ---------- board ---------- */
+function renderBoard(c){
+  const lead=c.tot[c.order[0]],max=Math.max(lead,1);
+  const before={};document.querySelectorAll(".team").forEach(e=>before[e.dataset.t]=e.getBoundingClientRect().top);
+  $("board").innerHTML=c.order.map(t=>{
+    const p=c.tot[t],gap=lead-p,r=c.rank[t];let st;
+    const others=c.order.filter(o=>o!==t).map(o=>c.tot[o]);
+    if(c.played===0)st="Noch keine Punkte – alles ist offen.";
+    else if(c.R===0)st=r===1?"<b>Sieger!</b> "+c.wins[t]+" Spielsiege":"Endstand · "+c.wins[t]+" Spielsiege";
+    else if(r===1){const sec=Math.max(...others);st=p-sec>3*c.R?"<b>Sieg ist sicher</b> – uneinholbar vorne":"Führt mit <b>"+(p-sec)+"</b> Pkt. Vorsprung · "+c.wins[t]+" Siege"}
+    else st=gap<=3*c.R?"<b>"+gap+"</b> Pkt. hinter Platz 1 · Sieg noch möglich":"Kein Sieg mehr möglich – um jeden Platz kämpfen!";
+    return`<article class="team${r===1&&c.played?" first":""}" data-t="${t}" style="--c:var(--t${t});--k:var(--k${t})">
+      <div class="rank" style="grid-row:1/3">${r}.</div>
+      <div><div class="tn">${esc(S.teams[t])}${r===1&&c.played?'<span class="crown">'+(c.R===0?"SIEGER":"VORNE")+'</span>':""}</div><div class="st">${st}</div></div>
+      <div class="pts">${p}<small>Punkte</small></div>
+      <div class="track"><i style="width:${(p/max*100).toFixed(1)}%"></i></div></article>`}).join("");
+  document.querySelectorAll(".team").forEach(e=>{const b=before[e.dataset.t];if(b==null)return;const d=b-e.getBoundingClientRect().top;if(!d)return;
+    e.style.transition="none";e.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{requestAnimationFrame(()=>{e.style.transition="";e.style.transform=""})})});
+  $("headline").textContent=c.R===0?"Endstand":c.played?"Aktueller Stand":"Startaufstellung";
+  const rest=10-c.played;
+  $("progress").textContent=`${c.played} von 10 Spielen gewertet`+(rest?` · noch ${c.R*10} Punkte im Topf`:"");
+  $("subtitle").textContent=S.name+" · Winter-Edition";
+}
+
+/* ---------- chart ---------- */
+const svg=$("chart");
+function drawChart(c){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const narrow=W<560,m={l:44,r:narrow?20:150,t:16,b:36};
+  const iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const top=Math.max(...c.tot,10);const step=[5,10,20,25,50].find(s=>top/s<=6)||50;const ymax=Math.ceil(top/step)*step;
+  const X=i=>m.l+i/10*iw,Y=v=>m.t+ih-v/ymax*ih;
+  let s="";
+  if(c.last<9)s+=`<rect x="${X(c.last+1)}" y="${m.t}" width="${X(10)-X(c.last+1)}" height="${ih}" fill="var(--soft)" opacity=".7"/>
+    <text x="${(X(c.last+1)+X(10))/2}" y="${m.t+18}" text-anchor="middle" font-size="13" fill="var(--mute)">noch offen</text>`;
+  for(let v=0;v<=ymax;v+=step)s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  for(let i=0;i<=10;i++){const nm=i?S.games[i-1].name:"";s+=`<text x="${X(i)}" y="${H-m.b+20}" text-anchor="middle" font-size="12" fill="var(--mute)">${i===0?"Start":i}${nm?`<title>Spiel ${i}: ${esc(nm)}</title>`:""}</text>`}
+  s+=`<text x="${m.l+iw}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--mute)">Spiel</text>`;
+  const order=[...c.order].reverse();
+  order.forEach(t=>{const pts=c.ser[t].map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+    s+=`<polyline points="${pts}" fill="none" style="stroke:var(--t${t})" stroke-width="${c.rank[t]===1?4.5:3}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    c.ser[t].forEach((v,i)=>{if(i)s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4" style="fill:var(--t${t})" stroke="var(--card)" stroke-width="1.5"><title>${esc(S.teams[t])} nach Spiel ${i}: ${v} Pkt.</title></circle>`})});
+  if(!narrow&&c.last>=0){
+    const labs=c.order.map(t=>({t,y:Y(c.tot[t])}));
+    for(let k=1;k<labs.length;k++)if(labs[k].y-labs[k-1].y<18)labs[k].y=labs[k-1].y+18;
+    const ex=X(c.last+1);
+    labs.forEach(l=>{s+=`<line x1="${ex+6}" x2="${X(10)+8}" y1="${Y(c.tot[l.t])}" y2="${l.y}" style="stroke:var(--t${l.t})" stroke-dasharray="2 3" opacity=".6"/>
+      <text x="${X(10)+12}" y="${l.y+5}" font-size="14" font-weight="700" style="fill:var(--t${l.t})">${esc(S.teams[l.t])} ${c.tot[l.t]}</text>`});
+  }
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>drawChart(calc()));ro.observe(svg);
+
+/* ---------- entry ---------- */
+function buildGames(){
+  $("games").innerHTML=S.games.map((g,i)=>`<div class="game" id="g${i}">
+    <div class="gh"><span class="gnum">${i+1}</span><input class="gname" id="gn${i}" data-i="${i}" placeholder="Spielname" aria-label="Name von Spiel ${i+1}"><span class="gval">×${i+1}</span></div>
+    ${[0,1,2,3].map(t=>`<div class="row" data-t="${t}" style="--c:var(--t${t})"><span class="nm" id="rn${i}_${t}"></span>
+      ${[1,2,3,4].map(p=>`<button type="button" class="pb" data-i="${i}" data-t="${t}" data-p="${p}" aria-label="Platz ${p}">${p}</button>`).join("")}
+      <span class="p" id="rp${i}_${t}"></span></div>`).join("")}
+    <div class="gmsg" id="gm${i}"><span></span><button type="button" class="clr" data-clr="${i}">leeren</button></div></div>`).join("")}
+
+function updateGames(c){
+  const next=S.games.findIndex(g=>check(g.pl)!=="ok");
+  S.games.forEach((g,i)=>{
+    const inp=$("gn"+i);if(document.activeElement!==inp&&inp.value!==g.name)inp.value=g.name;
+    const st=check(g.pl);const el=$("g"+i);el.classList.toggle("done",st==="ok");el.classList.toggle("next",i===next);
+    for(let t=0;t<4;t++){$("rn"+i+"_"+t).textContent=S.teams[t];
+      $("rp"+i+"_"+t).textContent=g.pl[t]?F[g.pl[t]-1]*(i+1):"–";
+      el.querySelectorAll(`.pb[data-t="${t}"]`).forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.p===g.pl[t])))}
+    const msg=$("gm"+i);msg.classList.toggle("bad",st==="bad");
+    msg.firstElementChild.textContent=st==="ok"?"✓ gewertet":st==="bad"?"Platzierung passt nicht (z. B. 1 – 2 – 2 – 4)":st==="partial"?"noch nicht alle Plätze vergeben":i===next?"als Nächstes":"";
+    msg.lastElementChild.style.visibility=st==="empty"&&!g.name?"hidden":"visible";
+  })}
+
+$("games").addEventListener("click",e=>{
+  const b=e.target.closest(".pb");if(b){const i=+b.dataset.i,t=+b.dataset.t,p=+b.dataset.p;const pl=S.games[i].pl;pl[t]=pl[t]===p?0:p;
+    const rest=pl.filter(x=>!x).length;
+    if(rest===1&&pl[t]){const missing=pl.indexOf(0);const cand=[1,2,3,4].find(q=>{const x=[...pl];x[missing]=q;return check(x)==="ok"});if(cand)pl[missing]=cand}
+    changed();return}
+  const c=e.target.closest("[data-clr]");if(c){const i=+c.dataset.clr;S.games[i]={name:S.games[i].name,pl:[0,0,0,0]};changed()}});
+$("games").addEventListener("input",e=>{if(e.target.classList.contains("gname")){S.games[+e.target.dataset.i].name=e.target.value;changed(true)}});
+
+/* ---------- settings ---------- */
+function fillSettings(){const a=document.activeElement;if(a!==$("tname"))$("tname").value=S.name;for(let t=0;t<4;t++)if(a!==$("tm"+t))$("tm"+t).value=S.teams[t]}
+$("tname").addEventListener("input",e=>{S.name=e.target.value||"Turnier";changed(true)});
+for(let t=0;t<4;t++)$("tm"+t).addEventListener("input",e=>{S.teams[t]=e.target.value||T0[t];changed(true)});
+$("settings").querySelector("details").addEventListener("toggle",e=>{if(e.target.open)$("io").value=JSON.stringify(S)});
+$("copy").addEventListener("click",async()=>{$("io").value=JSON.stringify(S);try{await navigator.clipboard.writeText($("io").value);$("iomsg").textContent="Kopiert."}catch{$("io").select();$("iomsg").textContent="Text ist markiert – mit Strg+C kopieren."}});
+$("load").addEventListener("click",()=>{try{const o=norm(JSON.parse($("io").value));S=o;changed();$("iomsg").textContent="Sicherung geladen."}catch{$("iomsg").textContent="Das sieht nicht wie eine gültige Sicherung aus."}});
+function twoStep(btn,label,fn){let armed=false,tm;btn.addEventListener("click",()=>{if(!armed){armed=true;btn.dataset.l=btn.textContent;btn.textContent=label;tm=setTimeout(()=>{armed=false;btn.textContent=btn.dataset.l},4000);return}
+  clearTimeout(tm);armed=false;btn.textContent=btn.dataset.l;fn()})}
+twoStep($("reset"),"Wirklich alle Ergebnisse löschen? Nochmal klicken",()=>{S.games=S.games.map(g=>({name:g.name,pl:[0,0,0,0]}));changed()});
+twoStep($("del"),"Turnier wirklich löschen? Nochmal klicken",async()=>{
+  const id=curId;if(id){delete list[id];if(mode==="db"){try{await db.doc("turniere/"+id).delete()}catch{}}else LS.set("sdt-list",list)}
+  const ids=Object.keys(list);curId=ids[0]||null;S=curId?norm(list[curId]):blank("Meine Klasse");LS.set("sdt-cur",curId);renderAll()});
+
+/* ---------- tournaments ---------- */
+function renderSelect(){
+  const ids=Object.keys(list).sort((a,b)=>(list[b].ts||0)-(list[a].ts||0));
+  let o=ids.map(id=>`<option value="${esc(id)}"${id===curId?" selected":""}>${esc(id===curId?S.name:list[id].name)}</option>`).join("");
+  if(!curId)o=`<option selected>${esc(S.name)} (noch nicht gespeichert)</option>`+o;
+  $("tsel").innerHTML=o}
+$("tsel").addEventListener("change",e=>{flush();const id=e.target.value;if(list[id]){curId=id;S=norm(list[id]);LS.set("sdt-cur",id);renderAll()}});
+$("newbtn").addEventListener("click",()=>{$("newbox").classList.toggle("on");$("newname").focus()});
+function createT(){const n=$("newname").value.trim()||"Neues Turnier";flush();curId="t"+Date.now().toString(36);S=blank(n);$("newname").value="";$("newbox").classList.remove("on");changed()}
+$("newok").addEventListener("click",createT);$("newname").addEventListener("keydown",e=>{if(e.key==="Enter")createT()});
+
+/* ---------- beamer ---------- */
+function beamer(on){document.body.classList.toggle("beamer",on);
+  try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}catch{}
+  drawChart(calc())}
+$("beamer").addEventListener("click",()=>beamer(true));$("exitb").addEventListener("click",()=>beamer(false));
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&document.body.classList.contains("beamer"))beamer(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("beamer"))beamer(false)});
+
+/* ---------- saving ---------- */
+function status(t){$("status").textContent=t}
+function changed(soft){S.ts=Date.now();if(!curId)curId="t"+Date.now().toString(36);list[curId]=clone(S);LS.set("sdt-cur",curId);
+  renderAll(soft);clearTimeout(timer);pending++;timer=setTimeout(write,soft?700:250)}
+function flush(){if(timer){clearTimeout(timer);write()}}
+function write(){timer=null;const id=curId,data=clone(S);
+  if(mode!=="db"){LS.set("sdt-list",list);pending=0;status("Gespeichert in diesem Browser");return}
+  status("Speichert …");
+  chain=chain.then(()=>db.doc("turniere/"+id).set(data)).then(()=>{pending=Math.max(0,pending-1);if(!pending)status("Gespeichert ✓ – auch auf anderen Geräten verfügbar")})
+    .catch(()=>{pending=Math.max(0,pending-1);status("Speichern fehlgeschlagen – bitte Sicherung kopieren")})}
+
+function renderAll(soft){const c=calc();renderBoard(c);drawChart(c);updateGames(c);if(!soft)renderSelect();else{const o=$("tsel").selectedOptions[0];if(o)o.textContent=S.name}fillSettings()}
+
+async function connect(){
+  try{db=await window.claude?.use?.("db")}catch{db=null}
+  if(!db){mode="local";status("Gespeichert in diesem Browser (Daten bleiben auf diesem Gerät)");return}
+  mode="db";status("Verbinde …");
+  const tm=setTimeout(()=>status("Verbindung dauert länger … Eingaben werden trotzdem gespeichert, sobald sie steht."),10000);
+  try{db.collection("turniere").onSnapshot(snap=>{clearTimeout(tm);
+      const fresh={};snap.docs.forEach(d=>{fresh[d.id]=d.data()});
+      if(curId&&pending&&list[curId])fresh[curId]=list[curId];
+      list=fresh;
+      if(curId&&list[curId]&&!pending)S=norm(list[curId]);
+      else if(!curId||(!list[curId]&&!pending)){const want=LS.get("sdt-cur");const ids=Object.keys(list).sort((a,b)=>(list[b].ts||0)-(list[a].ts||0));
+        curId=list[want]?want:ids[0]||null;if(curId)S=norm(list[curId])}
+      if(!pending)status(Object.keys(list).length?"Gespeichert ✓ – auch auf anderen Geräten verfügbar":"Bereit – das Turnier wird beim ersten Eintrag gespeichert");
+      renderAll()},()=>{clearTimeout(tm);status("Keine Verbindung zum Speicher – bitte Sicherung kopieren")})}
+  catch{status("Keine Verbindung zum Speicher – bitte Sicherung kopieren")}
+}
+
+function start(d){
+  const loc=LS.get("sdt-list");if(loc&&typeof loc==="object")list=loc;
+  const want=LS.get("sdt-cur");if(want&&list[want]){curId=want;S=norm(list[want])}
+  if(d&&d.S){S=norm(d.S);curId=d.curId||curId}
+  buildGames();renderAll();connect()}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,curId}));
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
